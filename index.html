@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>أرقام العمليات</title>
+<style>
+*{box-sizing:border-box;font-family:Tahoma}
+body{margin:0;background:#f4f6f8;color:#1a237e;font-size:14px}
+.wrap{max-width:520px;margin:auto;padding:8px}
+.card{background:#fff;border-radius:14px;padding:12px;margin:10px 0;box-shadow:0 2px 8px #0002}
+label{display:block;margin-top:8px;font-weight:900;font-size:15px;color:#6a1b9a}
+input,select{width:100%;padding:9px;margin-top:3px;border:2px solid #90caf9;border-radius:9px;font-size:15px;font-weight:700;color:#1565c0}
+#opNum,#opAmount{font-size:20px;text-align:center;padding:10px}
+.row{display:flex;gap:8px}.row>div{flex:1}
+.btn{width:100%;border:0;padding:10px;border-radius:9px;font-size:14px;font-weight:900;margin-top:7px;color:#fff}
+.g{background:#0b9e4a}.orange{background:#ff9800}.gray{background:#607d8b}.red{background:#d32f2f}.blue{background:#1565c0}.purple{background:#6a1b9a}
+.btn:disabled{background:#b0bec5}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{color:#0b9e4a;font-size:13px}
+th,td{border-bottom:1px solid #bbdefb;padding:6px 2px;text-align:center}
+.dupRow{background:#ffcdd2!important;color:#b71c1c;font-weight:900;font-size:14px}
+.page{display:none}.page.active{display:block}
+#result{display:none;text-align:center;padding:12px;border-radius:12px;font-size:17px;font-weight:900;margin-top:10px;color:#fff}
+#toast{position:fixed;top:50px;left:50%;transform:translateX(-50%);background:#0b9e4a;color:#fff;padding:10px 14px;border-radius:10px;font-weight:900;z-index:9;display:none;text-align:center;min-width:240px;font-size:14px}
+.title{text-align:center;font-size:19px;font-weight:900;color:#6a1b9a}
+.bigTitle{text-align:center;font-size:24px;font-weight:900;color:#1565c0;line-height:1.4}
+.helloBox{text-align:center;background:#fff3e0;border:2px solid #d32f2f;border-radius:12px;padding:8px}
+.userName{font-size:22px;font-weight:900;color:#d32f2f;line-height:1.4}
+.userPhone{font-size:19px;font-weight:900;color:#1565c0;line-height:1.4}
+.date{text-align:center;background:#e3f2fd;border:2px solid #2196f3;border-radius:10px;padding:7px;font-weight:900;font-size:15px;color:#1565c0}
+.note{text-align:center;color:#6a1b9a;font-weight:700;line-height:1.7;font-size:13px}
+.blockTitle{text-align:center;font-size:17px;font-weight:900;color:#1565c0;background:#e3f2fd;border-radius:9px;padding:8px;margin:6px 0}
+.scroll{overflow-x:auto}
+</style></head><body>
+<div id="toast"></div>
+<div class="wrap">
+<div class="title">🏦🧾🏦<br>متابعة أرقام العمليات</div>
+<div class="date" id="dateBox"></div>
+
+<div id="loginPage" class="page active"><div class="card">
+<div class="title">🔐 تسجيل الدخول</div>
+<label>🔑 كود التفعيل</label>
+<input id="actCode" placeholder="OP-XXXXXXXX" style="text-transform:uppercase">
+<label>اسم المستخدم</label><input id="user" placeholder="اكتب اسم المستخدم">
+<label>رقم التلفون</label><input id="phone" type="tel" inputmode="numeric" placeholder="09xxxxxxxx">
+<label>كلمة السر</label><input id="loginPass" type="password" inputmode="numeric" placeholder="أول مرة اكتب 1234">
+<button class="btn g" style="font-size:17px;padding:12px" onclick="login()">دخول</button>
+<button class="btn orange" onclick="show('forgotPage')">نسيت كلمة المرور؟</button>
+</div></div>
+
+<div id="changePage" class="page"><div class="card">
+<div class="title">🔑 تغيير كلمة السر</div>
+<label>كلمة السر الحالية</label>
+<div class="row"><div style="flex:4"><input id="curPass" type="password" inputmode="numeric" placeholder="1234"></div>
+<div style="flex:1"><button class="btn gray" onclick="let x=document.getElementById('curPass');x.type=x.type=='password'?'text':'password'">👁️</button></div></div>
+<label>كلمة السر الجديدة</label>
+<div class="row"><div style="flex:4"><input id="newPass" type="password" inputmode="numeric"></div>
+<div style="flex:1"><button class="btn gray" onclick="let x=document.getElementById('newPass');x.type=x.type=='password'?'text':'password'">👁️</button></div></div>
+<label>تأكيد كلمة السر</label>
+<div class="row"><div style="flex:4"><input id="newPass2" type="password" inputmode="numeric"></div>
+<div style="flex:1"><button class="btn gray" onclick="let x=document.getElementById('newPass2');x.type=x.type=='password'?'text':'password'">👁️</button></div></div>
+<button class="btn g" style="font-size:16px;padding:12px" onclick="changePass()">تغيير</button>
+</div></div>
+
+<div id="forgotPage" class="page"><div class="card">
+<div class="title">📱 نسيت كلمة المرور</div>
+<p class="note">كلم الإدارة عشان تصفّر ليك كلمة المرور لـ 1234، وبعدها تدخل وتغيرها بنفسك</p>
+<button class="btn gray" onclick="show('loginPage')">رجوع</button>
+</div></div>
+
+<div id="opsPage" class="page">
+<div class="card">
+<div class="bigTitle">🧾 أرقام العمليات</div>
+<div id="hello" class="helloBox"></div>
+<label>🏦 اختار البنك</label><select id="bank"></select>
+<label>رقم العملية (4 أرقام)</label><input id="opNum" inputmode="numeric" maxlength="4" placeholder="0000">
+<label>المبلغ</label><input id="opAmount" inputmode="decimal" placeholder="المبلغ">
+<button class="btn g" style="font-size:18px;padding:13px" onclick="saveOp()">حفظ</button>
+<div id="result"></div>
+<button id="saveAnywayBtn" class="btn orange" style="display:none;font-size:16px;padding:11px" onclick="saveAnyway()">⚠️ متأكد، احفظ رغم التكرار</button>
+<div class="row">
+<div><button class="btn blue" onclick="exportData()">⬇️ تصدير البيانات</button></div>
+<div><button class="btn purple" onclick="document.getElementById('impFile').click()">⬆️ استيراد البيانات</button></div>
+</div>
+<input type="file" id="impFile" accept=".json,application/json" style="display:none" onchange="importFile(this)">
+<button class="btn gray" onclick="logout()">🚪 خروج</button>
+</div>
+<div class="card"><div class="title">📊 إجمالي كل بنك</div>
+<div class="scroll"><table><thead><tr><th>البنك</th><th>العدد</th><th>الإجمالي</th></tr></thead>
+<tbody id="bankRows"></tbody></table></div></div>
+<div class="card scroll">
+<div class="blockTitle" id="blockTitle"></div>
+<div class="row">
+<div><button class="btn blue" id="prevBtn" onclick="moveBlock(-1)">⬅️ السابق</button></div>
+<div><button class="btn blue" id="nextBtn" onclick="moveBlock(1)">التالي ➡️</button></div>
+</div>
+<table>
+<thead><tr><th>الخانة</th><th>البنك</th><th>رقم العملية</th><th>المبلغ</th><th>التاريخ</th><th>الزمن</th><th></th></tr></thead>
+<tbody id="opRows"></tbody></table></div>
+</div>
+</div>
+<script>
+const SB='https://veaucemqlsjpbhnrffha.supabase.co';
+const KEY='sb_publishable_9mPIJW90NZD6eXad-zmO7A_g1Xi4FvT';
+const H={'apikey':KEY,'Authorization':'Bearer '+KEY,'Content-Type':'application/json'};
+const BANKS=['بنك الخرطوم - بنكك','بنك أم درمان الوطني - أوكاش','بنك فيصل الإسلامي - فوري','مصرف البلد - ساهل','بنك النيل','البنك الزراعي السوداني','بنك البركة السودان','بنك التضامن الإسلامي','بنك السلام السودان','بنك المزارع التجاري','بنك الأسرة','بنك الثروة الحيوانية','بنك المال المتحد','البنك السوداني الفرنسي','بنك الاستثمار المالي','بنك الشمال الإسلامي','بنك النيل الأزرق المشرق','بنك الخليج السودان','بنك تنمية الصادرات','البنك الأهلي السوداني','بنك الإبداع للتمويل الأصغر','مصرف الساحل والصحراء','بنك الجزيرة الأردني السوداني','البنك العربي السوداني','بنك قطر الوطني - السودان','بنك أبوظبي الإسلامي - السودان','بنك إيفوري','بنك بيبلوس أفريقيا','بنك آخر'];
+let me=null,highlightId=null,pending=null,viewBlock=null;
+const $=id=>document.getElementById(id);
+const fmt=n=>Number(n||0).toLocaleString('en-US',{maximumFractionDigits:2});
+const todayStr=()=>new Date().toLocaleDateString('en-GB');
+const timeStr=d=>new Date(d).toLocaleTimeString('ar-EG-u-nu-latn',{hour:'numeric',minute:'2-digit'});
+function toast(t){let x=$('toast');x.textContent=t;x.style.display='block';setTimeout(()=>x.style.display='none',4000)}
+function show(id){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));$(id).classList.add('active');scrollTo(0,0)}
+function beep(freq,time){try{let ctx=new (window.AudioContext||window.webkitAudioContext)();let o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=freq;o.connect(g);g.connect(ctx.destination);o.start();g.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+time);o.stop(ctx.currentTime+time);}catch(e){}}
+document.addEventListener('input',e=>{
+ if(e.target.tagName=='INPUT')e.target.value=e.target.value.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/٫/g,'.');
+ if(e.target.id=='opNum'&&e.target.value.length==4)$('opAmount').focus();
+},true);
+$('opAmount').addEventListener('keydown',e=>{if(e.key=='Enter')saveOp()});
+$('dateBox').textContent='📅 '+new Date().toLocaleDateString('ar-EG-u-nu-latn',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+$('bank').innerHTML=BANKS.map(b=>`<option>${b}</option>`).join('');
+async function rpc(fn,body){
+ let r=await fetch(SB+'/rest/v1/rpc/'+fn,{method:'POST',headers:H,body:JSON.stringify(body)});
+ return r.json();
+}
+function deviceId(name,phone){
+ return 'dev-'+name+'-'+phone;
+}
+function remember(){
+ let copy={...me};delete copy.ops;
+ localStorage.setItem('opsMe',JSON.stringify(copy));
+}
+function logout(){
+ localStorage.removeItem('opsMe');me=null;show('loginPage');
+}
+async function login(){
+ let name=$('user').value.trim().toLowerCase();
+ let code=$('actCode').value.trim().toUpperCase();
+ let phone=$('phone').value.replace(/\D/g,'').replace(/^249/,'0');
+ let pass=$('loginPass').value.trim()||'1234';
+ if(!code)return toast('اكتب كود التفعيل');
+ if(!name)return toast('اكتب اسم المستخدم');
+ if(!phone)return toast('اكتب رقم التلفون');
+ toast('⏳ جاري الدخول...');
+ let d;
+ try{d=await rpc('activate_login',{p_username:name,p_password:pass,p_code:code,p_phone:phone,p_device:deviceId(name,phone)})}catch(e){return toast('❌ ما في نت، حاول تاني')}
+ if(!d)return toast('❌ اسم المستخدم أو كلمة السر غلط');
+ if(d.error=='device')return toast('❌ الحساب ده مربوط بتلفون تاني، كلم الإدارة');
+ if(d.error=='code')return toast('❌ كود التفعيل غلط أو مستخدم قبل كده');
+ if(d.error=='phone')return toast('❌ اكتب رقم التلفون');
+ if(d.error=='phoneexists')return toast('❌ رقم التلفون ده مسجل قبل كده');
+ me=d;me.ops=[];
+ if(pass=='1234'){$('curPass').value='1234';show('changePage');}
+ else{remember();openOps();}
+}
+async function changePass(){
+ if($('newPass').value.length<4||$('newPass').value=='1234')return toast('الجديدة 4 أرقام على الأقل وما تكون 1234');
+ if($('newPass').value!=$('newPass2').value)return toast('التأكيد ما مطابق');
+ let ok=await rpc('change_password',{p_username:me.username,p_old:$('curPass').value,p_new:$('newPass').value});
+ if(ok!==true)return toast('كلمة السر الحالية غلط');
+ toast('✅ تم تغيير كلمة السر');remember();setTimeout(openOps,1500);
+}
+async function loadOps(){
+ let r=await fetch(SB+'/rest/v1/operations?select=*&user_id=eq.'+me.id+'&order=created_at.desc&limit=10000',{headers:H});
+ let d=await r.json();
+ me.ops=(d||[]).map(o=>({id:o.id,bank:o.bank,num:o.operation_number,amt:Number(o.amount),date:new Date(o.created_at).toLocaleDateString('en-GB'),time:timeStr(o.created_at)}));
+}
+async function openOps(){
+ $('hello').innerHTML='<span class="userName">👤 '+(me.name||me.username)+'</span>'+(me.phone?'<br><span class="userPhone">📱 '+me.phone+'</span>':'');
+ viewBlock=null;show('opsPage');toast('⏳ جاري تحميل عملياتك...');
+ await loadOps();render();
+ setTimeout(()=>$('opNum').focus(),300);
+}
+function myOps(){return me.ops}
+function chronological(){return myOps().slice().reverse()}
+function lastBlock(){return Math.max(0,Math.ceil(myOps().length/50)-1)}
+function moveBlock(step){let cur=viewBlock===null?lastBlock():viewBlock;viewBlock=Math.min(lastBlock(),Math.max(0,cur+step));render();}
+async function doSave(bank,num,amt){
+ highlightId=null;pending=null;viewBlock=null;
+ $('saveAnywayBtn').style.display='none';
+ let temp={id:'temp-'+Date.now(),bank,num,amt,date:todayStr(),time:timeStr(new Date())};
+ myOps().unshift(temp);
+ let x=$('result');x.style.display='block';x.style.background='#0b9e4a';
+ x.innerHTML='✅ جديد في '+bank+'<br><small>خانة رقم '+myOps().length+'</small>';
+ beep(880,0.15);if(navigator.vibrate)navigator.vibrate(60);
+ $('opNum').value='';$('opAmount').value='';render();$('opNum').focus();
+ let r;
+ try{
+  r=await fetch(SB+'/rest/v1/operations',{method:'POST',headers:{...H,'Prefer':'return=representation'},
+   body:JSON.stringify({user_id:me.id,operation_number:num,amount:amt,bank:bank})});
+ }catch(e){me.ops=myOps().filter(o=>o.id!=temp.id);render();return toast('❌ ما في نت، ما اتحفظت')}
+ if(!r.ok){me.ops=myOps().filter(o=>o.id!=temp.id);render();return toast('❌ ما اتحفظت، حاول تاني')}
+ let d=await r.json();temp.id=d[0].id;temp.time=timeStr(d[0].created_at);render();
+}
+async function saveOp(){
+ let bank=$('bank').value,num=$('opNum').value.trim(),amt=Number($('opAmount').value),r=$('result');
+ r.style.display='block';
+ if(num.length!=4||!amt){r.style.background='#d32f2f';r.textContent='اكتب رقم العملية 4 أرقام والمبلغ';return}
+ let dup=myOps().find(o=>o.bank==bank&&String(o.num)==num&&Number(o.amt)==amt&&o.date==todayStr());
+ if(dup){
+  highlightId=dup.id;pending={bank,num,amt};
+  viewBlock=Math.floor(chronological().indexOf(dup)/50);render();
+  r.style.background='#d32f2f';
+  r.innerHTML='❌ مكرر الليلة في '+bank+'<br><small>اتسجلت قبل كده الساعة '+dup.time+'، حددتها ليك بالأحمر تحت 👇 لو متأكد إنها جديدة اضغط الزر البرتقالي</small>';
+  $('saveAnywayBtn').style.display='block';
+  beep(220,0.4);if(navigator.vibrate)navigator.vibrate([200,100,200]);
+  setTimeout(()=>{let row=document.getElementById('row-'+dup.id);if(row)row.scrollIntoView({behavior:'smooth',block:'center'})},300);
+  return;
+ }
+ doSave(bank,num,amt);
+}
+function saveAnyway(){if(pending)doSave(pending.bank,pending.num,pending.amt)}
+async function delOp(id){
+ await fetch(SB+'/rest/v1/operations?id=eq.'+id,{method:'DELETE',headers:H});
+ me.ops=myOps().filter(o=>o.id!=id);render();
+}
+async function exportData(){
+ if(!myOps().length)return toast('لسه ما في بيانات');
+ let name='ops-backup-'+new Date().toISOString().slice(0,10)+'.json';
+ let file=new File([JSON.stringify({users:{[me.username]:{phone:me.phone,ops:myOps()}}})],name,{type:'application/json'});
+ if(navigator.canShare&&navigator.canShare({files:[file]})){
+  try{await navigator.share({files:[file],title:name});toast('✅ اخترت مكان الحفظ');return}catch(e){}
+ }
+ let a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;
+ document.body.appendChild(a);a.click();a.remove();
+ toast('⬇️ نزل في مجلد التنزيلات: '+name);
+}
+async function doImport(text){
+ try{
+  let data=JSON.parse(text);
+  let u=Object.values(data.users||{})[0];
+  if(!u||!Array.isArray(u.ops))throw 0;
+  toast('⏳ جاري رفع '+u.ops.length+' عملية...');
+  let rows=u.ops.map(o=>({user_id:me.id,operation_number:String(o.num),amount:Number(o.amt),bank:o.bank}));
+  for(let i=0;i<rows.length;i+=200){
+   let r=await fetch(SB+'/rest/v1/operations',{method:'POST',headers:H,body:JSON.stringify(rows.slice(i,i+200))});
+   if(!r.ok)throw 0;
+  }
+  await loadOps();render();toast('✅ اترفعت كل العمليات للقاعدة');
+ }catch(e){toast('❌ الملف ما صحيح أو ما في نت')}
+}
+function importFile(input){
+ let f=input.files[0];if(!f)return;
+ let r=new FileReader();
+ r.onload=function(){doImport(r.result);input.value=''};
+ r.readAsText(f);
+}
+function render(){
+ $('bankRows').innerHTML=(BANKS.map(b=>{
+  let l=myOps().filter(o=>o.bank==b);
+  return l.length?`<tr><td>${b}</td><td>${l.length}</td><td><b>${fmt(l.reduce((a,o)=>a+ +o.amt,0))}</b></td></tr>`:'';
+ }).join('')||'<tr><td colspan="3">لسه ما في عمليات</td></tr>')
+ +(myOps().length?`<tr style="background:#e8f5e9"><td><b>المجموع</b></td><td><b>${myOps().length}</b></td><td><b style="color:#d32f2f">${fmt(myOps().reduce((a,o)=>a+ +o.amt,0))}</b></td></tr>`:'');
+ let total=myOps().length;
+ let block=viewBlock===null?lastBlock():Math.min(viewBlock,lastBlock());
+ let start=block*50;
+ let rows=chronological().slice(start,start+50);
+ $('blockTitle').textContent=total?('خانات '+(start+1)+' لـ '+(start+50)+'  |  عندك '+total+' عملية محفوظة'):'لسه ما في عمليات';
+ $('prevBtn').disabled=block<=0;
+ $('nextBtn').disabled=block>=lastBlock();
+ $('opRows').innerHTML=rows.slice().reverse().map(o=>`<tr id="row-${o.id}" class="${o.id==highlightId?'dupRow':''}"><td>${start+rows.indexOf(o)+1}</td><td>${o.bank}</td><td>${o.num}</td><td>${fmt(o.amt)}</td><td>${o.date}</td><td>${o.time||''}</td><td><button class="btn red" style="margin:0;padding:4px 7px" onclick="delOp('${o.id}')">حذف</button></td></tr>`).join('')||'<tr><td colspan="7">لا توجد عمليات</td></tr>';
+}
+let saved=JSON.parse(localStorage.getItem('opsMe')||'null');
+if(saved){me=saved;me.ops=[];openOps();}
+</script></body></html>
