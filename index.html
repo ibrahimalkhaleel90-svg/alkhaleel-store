@@ -262,3 +262,36 @@ function render(){
 let saved=JSON.parse(localStorage.getItem('opsMe')||'null');
 if(saved){me=saved;me.ops=[];openOps();}
 </script></body></html>
+<script>
+function deviceId(){let d=localStorage.getItem('opsDevice');if(!d){d='dev-'+Date.now()+'-'+Math.random().toString(36).slice(2,12);localStorage.setItem('opsDevice',d)}return d}
+let admPass='';
+document.querySelector('#loginPage .card').insertAdjacentHTML('beforeend','<button class="btn gray" onclick="show(\'adminPage\')">🛠️ دخول الأدمن</button>');
+document.querySelector('.wrap').insertAdjacentHTML('beforeend',`<div id="adminPage" class="page"><div class="card">
+<div class="title">🛠️ لوحة الأدمن</div>
+<label>كلمة سر الأدمن</label><input id="admPassIn" type="password" placeholder="كلمة سر الأدمن">
+<button class="btn g" onclick="admEnter()">دخول اللوحة</button>
+<div id="admBox" style="display:none">
+<label>اسم الزبون الجديد</label><input id="admName" placeholder="اسم الزبون">
+<label>مدة الاشتراك</label><select id="admDays"><option value="30">شهر</option><option value="90">3 شهور</option><option value="180">6 شهور</option><option value="365" selected>سنة</option></select>
+<button class="btn orange" onclick="admCreate()">🔑 توليد كود تفعيل</button>
+<div id="admNewCode"></div>
+<button class="btn blue" onclick="admLoad()">🔄 تحديث قائمة المستخدمين</button>
+<div id="admUsers"></div>
+</div>
+<button class="btn gray" onclick="show('loginPage')">رجوع</button>
+</div></div>`);
+async function admEnter(){admPass=$('admPassIn').value.trim();let u=await rpc('admin_list_users',{p_pass:admPass});if(!u)return toast('❌ كلمة سر الأدمن غلط');$('admBox').style.display='block';admRender(u);toast('✅ مرحب بيك يا أدمن')}
+async function admLoad(){let u=await rpc('admin_list_users',{p_pass:admPass});if(u)admRender(u)}
+function admRender(u){$('admUsers').innerHTML='<div class="title">👥 المستخدمين ('+u.length+')</div>'+u.map(x=>`<div style="border:2px solid #90caf9;border-radius:12px;padding:10px;margin:8px 0;background:#fff">
+<b>${x.name||'-'}</b> ${x.active?'✅':'⛔'}<br>
+<small>المستخدم: ${x.username||'لسه ما فعّل'} | التلفون: ${x.phone||'-'}<br>
+الكود: <b>${x.code||'-'}</b> | الجهاز: ${x.device?'مربوط 📱':'غير مربوط'}<br>
+الانتهاء: ${x.expires?new Date(x.expires).toLocaleDateString('en-GB'):'-'}</small>
+<div class="row"><div><button class="btn blue" onclick="admAct('${x.id}','reset_device')">تحرير جهاز</button></div>
+<div><button class="btn purple" onclick="admAct('${x.id}','reset_password')">تصفير سر</button></div></div>
+<div class="row"><div><button class="btn orange" onclick="admAct('${x.id}','extend')">تمديد سنة</button></div>
+<div><button class="btn red" onclick="admAct('${x.id}','toggle')">${x.active?'إيقاف':'تشغيل'}</button></div></div>
+</div>`).join('')}
+async function admAct(id,a){if(!confirm('متأكد؟'))return;let ok=await rpc('admin_user_action',{p_pass:admPass,p_id:id,p_action:a});toast(ok?'✅ تم':'❌ ما تم');admLoad()}
+async function admCreate(){let n=$('admName').value.trim();if(!n)return toast('اكتب اسم الزبون');let c=await rpc('admin_create_code',{p_pass:admPass,p_name:n,p_days:Number($('admDays').value)});if(!c)return toast('❌ ما اتولد الكود');$('admNewCode').innerHTML='<div style="background:#e8f5e9;border:2px solid #0b9e4a;border-radius:12px;padding:12px;text-align:center;font-size:22px;font-weight:900">'+c+'</div><button class="btn g" onclick="navigator.clipboard.writeText(\''+c+'\');toast(\'✅ اتنسخ الكود\')">📋 نسخ الكود</button>';$('admName').value='';admLoad()}
+</script>
