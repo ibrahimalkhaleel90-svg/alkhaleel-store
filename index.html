@@ -440,3 +440,25 @@ function dailyReport2(){
  window.open('https://wa.me/?text='+encodeURIComponent(txt));
 }
 </script>
+<script>
+setInterval(function(){
+ let box=document.getElementById('searchBox2');
+ if(!box||box.dataset.red)return;
+ box.dataset.red='1';
+ box.oninput=function(){
+  let q=this.value.trim(),found=0,first=null;
+  opsTable().querySelectorAll('tbody tr').forEach(r=>{
+   let match=q&&r.textContent.includes(q);
+   r.style.display=(!q||match)?'':'none';
+   r.style.background=match?'#d32f2f':'';
+   r.style.color=match?'#fff':'';
+   r.style.fontWeight=match?'900':'';
+   r.querySelectorAll('td').forEach(c=>c.style.color=match?'#fff':'');
+   if(match){found++;if(!first)first=r;}
+  });
+  document.getElementById('searchResult2').textContent=
+   !q?'':found?('🔴 لقينا '+found+' عملية، مظللة بالأحمر تحت'):'❌ الرقم ده ما مسجل في الخانات الظاهرة';
+  if(first)first.scrollIntoView({behavior:'smooth',block:'center'});
+ };
+},500);
+</script>
