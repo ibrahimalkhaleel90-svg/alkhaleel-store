@@ -308,3 +308,15 @@ admRender=function(u){
  });
 };
 </script>
+<script>
+let oldAdmAct=admAct;
+admAct=async function(id,a){
+ if(a=='delete'){
+  let ok=await rpc('admin_user_action',{p_pass:admPass,p_id:id,p_action:'delete'});
+  toast(ok?'✅ اتحذف':'❌ ما اتحذف');
+  admLoad();
+  return;
+ }
+ oldAdmAct(id,a);
+};
+</script>
