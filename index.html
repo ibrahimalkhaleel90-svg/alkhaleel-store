@@ -351,3 +351,49 @@ window.fetch=async function(...a){
  return r;
 };
 </script>
+<script>
+setInterval(function(){
+ let t=document.getElementById('opRows');
+ if(!t||document.getElementById('searchBox'))return;
+ let card=document.createElement('div');
+ card.className='card';
+ card.innerHTML=`<div class="title">🔍 بحث برقم العملية</div>
+ <input id="searchBox" inputmode="numeric" placeholder="اكتب رقم العملية">
+ <p class="note" id="searchResult"></p>
+ <button class="bigbtn wa" onclick="dailyReport()">📋 تقرير اليوم واتساب</button>`;
+ t.closest('.card').before(card);
+ document.getElementById('searchBox').oninput=function(){
+  let q=this.value.trim(),found=0;
+  document.querySelectorAll('#opRows tr').forEach(r=>{
+   let show=!q||r.textContent.includes(q);
+   r.style.display=show?'':'none';
+   if(q&&show)found++;
+  });
+  document.getElementById('searchResult').textContent=
+   !q?'':found?('✅ لقينا '+found+' عملية بالرقم ده'):'❌ الرقم ده ما مسجل';
+ };
+},500);
+
+function dailyReport(){
+ let d=new Date();
+ let formats=[
+  d.toLocaleDateString('en-GB'),
+  d.toISOString().slice(0,10),
+  d.toLocaleDateString('en-US')
+ ];
+ let lines=[],total=0;
+ document.querySelectorAll('#opRows tr').forEach(r=>{
+  let c=r.querySelectorAll('td');
+  if(c.length<5)return;
+  if(!formats.some(f=>c[4].textContent.includes(f)))return;
+  let amt=Number(c[3].textContent.replace(/[^0-9.]/g,''))||0;
+  total+=amt;
+  lines.push(c[1].textContent+' | '+c[2].textContent+' | '+c[3].textContent);
+ });
+ if(!lines.length)return toast('ما في عمليات مسجلة اليوم');
+ let txt='📋 تقرير عمليات اليوم '+formats[0]+'\n\n'+lines.join('\n')
+  +'\n\nعدد العمليات: '+lines.length
+  +'\nالمجموع: '+total.toLocaleString('en-US');
+ window.open('https://wa.me/?text='+encodeURIComponent(txt));
+}
+</script>
