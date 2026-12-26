@@ -295,3 +295,16 @@ function admRender(u){$('admUsers').innerHTML='<div class="title">👥 المس�
 async function admAct(id,a){if(!confirm('متأكد؟'))return;let ok=await rpc('admin_user_action',{p_pass:admPass,p_id:id,p_action:a});toast(ok?'✅ تم':'❌ ما تم');admLoad()}
 async function admCreate(){let n=$('admName').value.trim();if(!n)return toast('اكتب اسم الزبون');let c=await rpc('admin_create_code',{p_pass:admPass,p_name:n,p_days:Number($('admDays').value)});if(!c)return toast('❌ ما اتولد الكود');$('admNewCode').innerHTML='<div style="background:#e8f5e9;border:2px solid #0b9e4a;border-radius:12px;padding:12px;text-align:center;font-size:22px;font-weight:900">'+c+'</div><button class="btn g" onclick="navigator.clipboard.writeText(\''+c+'\');toast(\'✅ اتنسخ الكود\')">📋 نسخ الكود</button>';$('admName').value='';admLoad()}
 </script>
+<script>
+let oldAdmRender=admRender;
+admRender=function(u){
+ oldAdmRender(u);
+ document.querySelectorAll('#admUsers > div:not(.title)').forEach(function(card,i){
+  let b=document.createElement('button');
+  b.className='btn red';
+  b.textContent='🗑️ حذف المستخدم نهائياً';
+  b.onclick=function(){admAct(u[i].id,'delete')};
+  card.appendChild(b);
+ });
+};
+</script>
