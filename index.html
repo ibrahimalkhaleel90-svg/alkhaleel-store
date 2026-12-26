@@ -339,3 +339,15 @@ delUser=async function(id){
  rpc('admin_delete_user',{p_admin:ADMIN_CODE,p_id:id});
 };
 </script>
+<script>
+let oldFetch=window.fetch;
+window.fetch=async function(...a){
+ let r=await oldFetch(...a);
+ try{
+  let d=await r.clone().json();
+  if(d&&d.error=='username')setTimeout(()=>toast('❌ اكتب اسم المستخدم الاخترتو أول مرة'),200);
+  if(d&&d.error=='userexists')setTimeout(()=>toast('❌ اسم المستخدم ده مأخوذ، اختار اسم تاني'),200);
+ }catch(e){}
+ return r;
+};
+</script>
