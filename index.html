@@ -320,3 +320,12 @@ admAct=async function(id,a){
  oldAdmAct(id,a);
 };
 </script>
+<script>
+let oldRpc=rpc;
+rpc=async function(fn,body){
+ let d=await oldRpc(fn,body);
+ if(d&&d.error=='userexists'){toast('❌ اسم المستخدم ده مأخوذ، اختار اسم تاني');return null}
+ if(d&&d.error=='username'){toast('❌ اكتب اسم المستخدم الاخترتو أول مرة');return null}
+ return d;
+};
+</script>
