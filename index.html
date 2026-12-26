@@ -397,3 +397,46 @@ function dailyReport(){
  window.open('https://wa.me/?text='+encodeURIComponent(txt));
 }
 </script>
+<script>
+function opsTable(){
+ return [...document.querySelectorAll('table')]
+  .find(t=>t.textContent.includes('رقم العملية')&&t.textContent.includes('الخانة'));
+}
+setInterval(function(){
+ let t=opsTable();
+ if(!t||document.getElementById('searchBox2'))return;
+ let card=document.createElement('div');
+ card.className='card';
+ card.innerHTML=`<div class="title">🔍 بحث برقم العملية</div>
+ <input id="searchBox2" inputmode="numeric" placeholder="اكتب رقم العملية">
+ <p class="note" id="searchResult2"></p>
+ <button class="bigbtn wa" onclick="dailyReport2()">📋 تقرير اليوم واتساب</button>`;
+ t.closest('.card').before(card);
+ document.getElementById('searchBox2').oninput=function(){
+  let q=this.value.trim(),found=0;
+  opsTable().querySelectorAll('tbody tr').forEach(r=>{
+   let show=!q||r.textContent.includes(q);
+   r.style.display=show?'':'none';
+   if(q&&show)found++;
+  });
+  document.getElementById('searchResult2').textContent=
+   !q?'':found?('✅ لقينا '+found+' عملية بالرقم ده'):'❌ الرقم ده ما مسجل في الخانات الظاهرة';
+ };
+},500);
+
+function dailyReport2(){
+ let today=new Date().toLocaleDateString('en-GB');
+ let lines=[],total=0;
+ opsTable().querySelectorAll('tbody tr').forEach(r=>{
+  let c=r.querySelectorAll('td');
+  if(c.length<6||!c[4].textContent.includes(today))return;
+  total+=Number(c[3].textContent.replace(/[^0-9.]/g,''))||0;
+  lines.push(c[1].textContent.trim()+' | '+c[2].textContent.trim()+' | '+c[3].textContent.trim());
+ });
+ if(!lines.length)return toast('ما في عمليات مسجلة اليوم في الخانات الظاهرة');
+ let txt='📋 تقرير عمليات اليوم '+today+'\n\n'+lines.join('\n')
+  +'\n\nعدد العمليات: '+lines.length
+  +'\nالمجموع: '+total.toLocaleString('en-US');
+ window.open('https://wa.me/?text='+encodeURIComponent(txt));
+}
+</script>
