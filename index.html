@@ -12,12 +12,14 @@ input,select{width:100%;padding:9px;margin-top:3px;border:2px solid #90caf9;bord
 #opNum,#opAmount{font-size:20px;text-align:center;padding:10px}
 .row{display:flex;gap:8px}.row>div{flex:1}
 .btn{width:100%;border:0;padding:10px;border-radius:9px;font-size:14px;font-weight:900;margin-top:7px;color:#fff}
-.g{background:#0b9e4a}.orange{background:#ff9800}.gray{background:#607d8b}.red{background:#d32f2f}.blue{background:#1565c0}.purple{background:#6a1b9a}
+.g{background:#0b9e4a}.orange{background:#ff9800}.gray{background:#607d8b}.red{background:#d32f2f}.blue{background:#1565c0}.purple{background:#6a1b9a}.wa{background:#25d366}
 .btn:disabled{background:#b0bec5}
 table{width:100%;border-collapse:collapse;font-size:12px}
 th{color:#0b9e4a;font-size:13px}
 th,td{border-bottom:1px solid #bbdefb;padding:6px 2px;text-align:center}
 .dupRow{background:#ffcdd2!important;color:#b71c1c;font-weight:900;font-size:14px}
+.searchRow{background:#d32f2f!important;color:#fff!important;font-weight:900;font-size:14px}
+.searchRow td{color:#fff!important}
 .page{display:none}.page.active{display:block}
 #result{display:none;text-align:center;padding:12px;border-radius:12px;font-size:17px;font-weight:900;margin-top:10px;color:#fff}
 #toast{position:fixed;top:50px;left:50%;transform:translateX(-50%);background:#0b9e4a;color:#fff;padding:10px 14px;border-radius:10px;font-weight:900;z-index:9;display:none;text-align:center;min-width:240px;font-size:14px}
@@ -45,6 +47,7 @@ th,td{border-bottom:1px solid #bbdefb;padding:6px 2px;text-align:center}
 <label>كلمة السر</label><input id="loginPass" type="password" inputmode="numeric" placeholder="أول مرة اكتب 1234">
 <button class="btn g" style="font-size:17px;padding:12px" onclick="login()">دخول</button>
 <button class="btn orange" onclick="show('forgotPage')">نسيت كلمة المرور؟</button>
+<button class="btn gray" onclick="show('adminPage')">🛠️ دخول الأدمن</button>
 </div></div>
 
 <div id="changePage" class="page"><div class="card">
@@ -64,6 +67,21 @@ th,td{border-bottom:1px solid #bbdefb;padding:6px 2px;text-align:center}
 <div id="forgotPage" class="page"><div class="card">
 <div class="title">📱 نسيت كلمة المرور</div>
 <p class="note">كلم الإدارة عشان تصفّر ليك كلمة المرور لـ 1234، وبعدها تدخل وتغيرها بنفسك</p>
+<button class="btn gray" onclick="show('loginPage')">رجوع</button>
+</div></div>
+
+<div id="adminPage" class="page"><div class="card">
+<div class="title">🛠️ لوحة الأدمن</div>
+<label>كلمة سر الأدمن</label><input id="admPassIn" type="password" placeholder="كلمة سر الأدمن">
+<button class="btn g" onclick="admEnter()">دخول اللوحة</button>
+<div id="admBox" style="display:none">
+<label>اسم الزبون الجديد</label><input id="admName" placeholder="اسم الزبون">
+<label>مدة الاشتراك</label><select id="admDays"><option value="30">شهر</option><option value="90">3 شهور</option><option value="180">6 شهور</option><option value="365" selected>سنة</option></select>
+<button class="btn orange" onclick="admCreate()">🔑 توليد كود تفعيل</button>
+<div id="admNewCode"></div>
+<button class="btn blue" onclick="admLoad()">🔄 تحديث قائمة المستخدمين</button>
+<div id="admUsers"></div>
+</div>
 <button class="btn gray" onclick="show('loginPage')">رجوع</button>
 </div></div>
 
@@ -87,6 +105,12 @@ th,td{border-bottom:1px solid #bbdefb;padding:6px 2px;text-align:center}
 <div class="card"><div class="title">📊 إجمالي كل بنك</div>
 <div class="scroll"><table><thead><tr><th>البنك</th><th>العدد</th><th>الإجمالي</th></tr></thead>
 <tbody id="bankRows"></tbody></table></div></div>
+<div class="card">
+<div class="title">🔍 بحث برقم العملية</div>
+<input id="searchBox" inputmode="numeric" placeholder="اكتب رقم العملية">
+<p class="note" id="searchResult"></p>
+<button class="btn wa" style="font-size:16px;padding:12px" onclick="dailyReport()">📋 تقرير اليوم واتساب</button>
+</div>
 <div class="card scroll">
 <div class="blockTitle" id="blockTitle"></div>
 <div class="row">
@@ -103,7 +127,7 @@ const SB='https://veaucemqlsjpbhnrffha.supabase.co';
 const KEY='sb_publishable_9mPIJW90NZD6eXad-zmO7A_g1Xi4FvT';
 const H={'apikey':KEY,'Authorization':'Bearer '+KEY,'Content-Type':'application/json'};
 const BANKS=['بنك الخرطوم - بنكك','بنك أم درمان الوطني - أوكاش','بنك فيصل الإسلامي - فوري','مصرف البلد - ساهل','بنك النيل','البنك الزراعي السوداني','بنك البركة السودان','بنك التضامن الإسلامي','بنك السلام السودان','بنك المزارع التجاري','بنك الأسرة','بنك الثروة الحيوانية','بنك المال المتحد','البنك السوداني الفرنسي','بنك الاستثمار المالي','بنك الشمال الإسلامي','بنك النيل الأزرق المشرق','بنك الخليج السودان','بنك تنمية الصادرات','البنك الأهلي السوداني','بنك الإبداع للتمويل الأصغر','مصرف الساحل والصحراء','بنك الجزيرة الأردني السوداني','البنك العربي السوداني','بنك قطر الوطني - السودان','بنك أبوظبي الإسلامي - السودان','بنك إيفوري','بنك بيبلوس أفريقيا','بنك آخر'];
-let me=null,highlightId=null,pending=null,viewBlock=null;
+let me=null,highlightId=null,pending=null,viewBlock=null,searchIds=new Set(),admPass='';
 const $=id=>document.getElementById(id);
 const fmt=n=>Number(n||0).toLocaleString('en-US',{maximumFractionDigits:2});
 const todayStr=()=>new Date().toLocaleDateString('en-GB');
@@ -114,6 +138,7 @@ function beep(freq,time){try{let ctx=new (window.AudioContext||window.webkitAudi
 document.addEventListener('input',e=>{
  if(e.target.tagName=='INPUT')e.target.value=e.target.value.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/٫/g,'.');
  if(e.target.id=='opNum'&&e.target.value.length==4)$('opAmount').focus();
+ if(e.target.id=='searchBox')searchOps();
 },true);
 $('opAmount').addEventListener('keydown',e=>{if(e.key=='Enter')saveOp()});
 $('dateBox').textContent='📅 '+new Date().toLocaleDateString('ar-EG-u-nu-latn',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
@@ -122,16 +147,9 @@ async function rpc(fn,body){
  let r=await fetch(SB+'/rest/v1/rpc/'+fn,{method:'POST',headers:H,body:JSON.stringify(body)});
  return r.json();
 }
-function deviceId(name,phone){
- return 'dev-'+name+'-'+phone;
-}
-function remember(){
- let copy={...me};delete copy.ops;
- localStorage.setItem('opsMe',JSON.stringify(copy));
-}
-function logout(){
- localStorage.removeItem('opsMe');me=null;show('loginPage');
-}
+function deviceId(){let d=localStorage.getItem('opsDevice');if(!d){d='dev-'+Date.now()+'-'+Math.random().toString(36).slice(2,12);localStorage.setItem('opsDevice',d)}return d}
+function remember(){let copy={...me};delete copy.ops;localStorage.setItem('opsMe',JSON.stringify(copy))}
+function logout(){localStorage.removeItem('opsMe');me=null;show('loginPage')}
 async function login(){
  let name=$('user').value.trim().toLowerCase();
  let code=$('actCode').value.trim().toUpperCase();
@@ -142,12 +160,14 @@ async function login(){
  if(!phone)return toast('اكتب رقم التلفون');
  toast('⏳ جاري الدخول...');
  let d;
- try{d=await rpc('activate_login',{p_username:name,p_password:pass,p_code:code,p_phone:phone,p_device:deviceId(name,phone)})}catch(e){return toast('❌ ما في نت، حاول تاني')}
+ try{d=await rpc('activate_login',{p_username:name,p_password:pass,p_code:code,p_phone:phone,p_device:deviceId()})}catch(e){return toast('❌ ما في نت، حاول تاني')}
  if(!d)return toast('❌ اسم المستخدم أو كلمة السر غلط');
  if(d.error=='device')return toast('❌ الحساب ده مربوط بتلفون تاني، كلم الإدارة');
  if(d.error=='code')return toast('❌ كود التفعيل غلط أو مستخدم قبل كده');
  if(d.error=='phone')return toast('❌ اكتب رقم التلفون');
  if(d.error=='phoneexists')return toast('❌ رقم التلفون ده مسجل قبل كده');
+ if(d.error=='username')return toast('❌ اكتب اسم المستخدم الاخترتو أول مرة');
+ if(d.error=='userexists')return toast('❌ اسم المستخدم ده مأخوذ، اختار اسم تاني');
  me=d;me.ops=[];
  if(pass=='1234'){$('curPass').value='1234';show('changePage');}
  else{remember();openOps();}
@@ -174,8 +194,29 @@ function myOps(){return me.ops}
 function chronological(){return myOps().slice().reverse()}
 function lastBlock(){return Math.max(0,Math.ceil(myOps().length/50)-1)}
 function moveBlock(step){let cur=viewBlock===null?lastBlock():viewBlock;viewBlock=Math.min(lastBlock(),Math.max(0,cur+step));render();}
+function searchOps(){
+ let q=$('searchBox').value.trim();
+ searchIds=new Set();
+ if(!q){$('searchResult').textContent='';render();return}
+ let found=myOps().filter(o=>String(o.num).includes(q));
+ found.forEach(o=>searchIds.add(o.id));
+ $('searchResult').textContent=found.length?('🔴 لقينا '+found.length+' عملية، مظللة بالأحمر تحت'):'❌ الرقم ده ما مسجل عندك';
+ if(found.length)viewBlock=Math.floor(chronological().indexOf(found[0])/50);
+ render();
+ if(found.length)setTimeout(()=>{let row=document.getElementById('row-'+found[0].id);if(row)row.scrollIntoView({behavior:'smooth',block:'center'})},200);
+}
+function dailyReport(){
+ let today=todayStr();
+ let list=myOps().filter(o=>o.date==today).slice().reverse();
+ if(!list.length)return toast('ما في عمليات مسجلة اليوم');
+ let total=list.reduce((a,o)=>a+ +o.amt,0);
+ let txt='📋 تقرير عمليات اليوم '+today+'\n\n'
+  +list.map(o=>o.bank+' | '+o.num+' | '+fmt(o.amt)).join('\n')
+  +'\n\nعدد العمليات: '+list.length+'\nالمجموع: '+fmt(total);
+ window.open('https://wa.me/?text='+encodeURIComponent(txt));
+}
 async function doSave(bank,num,amt){
- highlightId=null;pending=null;viewBlock=null;
+ highlightId=null;pending=null;viewBlock=null;searchIds=new Set();$('searchBox').value='';$('searchResult').textContent='';
  $('saveAnywayBtn').style.display='none';
  let temp={id:'temp-'+Date.now(),bank,num,amt,date:todayStr(),time:timeStr(new Date())};
  myOps().unshift(temp);
@@ -257,29 +298,8 @@ function render(){
  $('blockTitle').textContent=total?('خانات '+(start+1)+' لـ '+(start+50)+'  |  عندك '+total+' عملية محفوظة'):'لسه ما في عمليات';
  $('prevBtn').disabled=block<=0;
  $('nextBtn').disabled=block>=lastBlock();
- $('opRows').innerHTML=rows.slice().reverse().map(o=>`<tr id="row-${o.id}" class="${o.id==highlightId?'dupRow':''}"><td>${start+rows.indexOf(o)+1}</td><td>${o.bank}</td><td>${o.num}</td><td>${fmt(o.amt)}</td><td>${o.date}</td><td>${o.time||''}</td><td><button class="btn red" style="margin:0;padding:4px 7px" onclick="delOp('${o.id}')">حذف</button></td></tr>`).join('')||'<tr><td colspan="7">لا توجد عمليات</td></tr>';
+ $('opRows').innerHTML=rows.slice().reverse().map(o=>`<tr id="row-${o.id}" class="${searchIds.has(o.id)?'searchRow':o.id==highlightId?'dupRow':''}"><td>${start+rows.indexOf(o)+1}</td><td>${o.bank}</td><td>${o.num}</td><td>${fmt(o.amt)}</td><td>${o.date}</td><td>${o.time||''}</td><td><button class="btn red" style="margin:0;padding:4px 7px" onclick="delOp('${o.id}')">حذف</button></td></tr>`).join('')||'<tr><td colspan="7">لا توجد عمليات</td></tr>';
 }
-let saved=JSON.parse(localStorage.getItem('opsMe')||'null');
-if(saved){me=saved;me.ops=[];openOps();}
-</script></body></html>
-<script>
-function deviceId(){let d=localStorage.getItem('opsDevice');if(!d){d='dev-'+Date.now()+'-'+Math.random().toString(36).slice(2,12);localStorage.setItem('opsDevice',d)}return d}
-let admPass='';
-document.querySelector('#loginPage .card').insertAdjacentHTML('beforeend','<button class="btn gray" onclick="show(\'adminPage\')">🛠️ دخول الأدمن</button>');
-document.querySelector('.wrap').insertAdjacentHTML('beforeend',`<div id="adminPage" class="page"><div class="card">
-<div class="title">🛠️ لوحة الأدمن</div>
-<label>كلمة سر الأدمن</label><input id="admPassIn" type="password" placeholder="كلمة سر الأدمن">
-<button class="btn g" onclick="admEnter()">دخول اللوحة</button>
-<div id="admBox" style="display:none">
-<label>اسم الزبون الجديد</label><input id="admName" placeholder="اسم الزبون">
-<label>مدة الاشتراك</label><select id="admDays"><option value="30">شهر</option><option value="90">3 شهور</option><option value="180">6 شهور</option><option value="365" selected>سنة</option></select>
-<button class="btn orange" onclick="admCreate()">🔑 توليد كود تفعيل</button>
-<div id="admNewCode"></div>
-<button class="btn blue" onclick="admLoad()">🔄 تحديث قائمة المستخدمين</button>
-<div id="admUsers"></div>
-</div>
-<button class="btn gray" onclick="show('loginPage')">رجوع</button>
-</div></div>`);
 async function admEnter(){admPass=$('admPassIn').value.trim();let u=await rpc('admin_list_users',{p_pass:admPass});if(!u)return toast('❌ كلمة سر الأدمن غلط');$('admBox').style.display='block';admRender(u);toast('✅ مرحب بيك يا أدمن')}
 async function admLoad(){let u=await rpc('admin_list_users',{p_pass:admPass});if(u)admRender(u)}
 function admRender(u){$('admUsers').innerHTML='<div class="title">👥 المستخدمين ('+u.length+')</div>'+u.map(x=>`<div style="border:2px solid #90caf9;border-radius:12px;padding:10px;margin:8px 0;background:#fff">
@@ -291,186 +311,17 @@ function admRender(u){$('admUsers').innerHTML='<div class="title">👥 المس�
 <div><button class="btn purple" onclick="admAct('${x.id}','reset_password')">تصفير سر</button></div></div>
 <div class="row"><div><button class="btn orange" onclick="admAct('${x.id}','extend')">تمديد سنة</button></div>
 <div><button class="btn red" onclick="admAct('${x.id}','toggle')">${x.active?'إيقاف':'تشغيل'}</button></div></div>
+<button class="btn red" onclick="admAct('${x.id}','delete')">🗑️ حذف المستخدم نهائياً</button>
 </div>`).join('')}
-async function admAct(id,a){if(!confirm('متأكد؟'))return;let ok=await rpc('admin_user_action',{p_pass:admPass,p_id:id,p_action:a});toast(ok?'✅ تم':'❌ ما تم');admLoad()}
+async function admAct(id,a){
+ if(!confirm(a=='delete'?'حذف المستخدم ده نهائياً؟':'متأكد؟'))return;
+ let card=event.target.closest('div[style]');
+ if(a=='delete'&&card)card.remove();
+ let ok=await rpc('admin_user_action',{p_pass:admPass,p_id:id,p_action:a});
+ toast(ok?'✅ تم':'❌ ما تم');
+ if(a!='delete')admLoad();
+}
 async function admCreate(){let n=$('admName').value.trim();if(!n)return toast('اكتب اسم الزبون');let c=await rpc('admin_create_code',{p_pass:admPass,p_name:n,p_days:Number($('admDays').value)});if(!c)return toast('❌ ما اتولد الكود');$('admNewCode').innerHTML='<div style="background:#e8f5e9;border:2px solid #0b9e4a;border-radius:12px;padding:12px;text-align:center;font-size:22px;font-weight:900">'+c+'</div><button class="btn g" onclick="navigator.clipboard.writeText(\''+c+'\');toast(\'✅ اتنسخ الكود\')">📋 نسخ الكود</button>';$('admName').value='';admLoad()}
-</script>
-<script>
-let oldAdmRender=admRender;
-admRender=function(u){
- oldAdmRender(u);
- document.querySelectorAll('#admUsers > div:not(.title)').forEach(function(card,i){
-  let b=document.createElement('button');
-  b.className='btn red';
-  b.textContent='🗑️ حذف المستخدم نهائياً';
-  b.onclick=function(){admAct(u[i].id,'delete')};
-  card.appendChild(b);
- });
-};
-</script>
-<script>
-let oldAdmAct=admAct;
-admAct=async function(id,a){
- if(a=='delete'){
-  let ok=await rpc('admin_user_action',{p_pass:admPass,p_id:id,p_action:'delete'});
-  toast(ok?'✅ اتحذف':'❌ ما اتحذف');
-  admLoad();
-  return;
- }
- oldAdmAct(id,a);
-};
-</script>
-<script>
-let oldRpc=rpc;
-rpc=async function(fn,body){
- let d=await oldRpc(fn,body);
- if(d&&d.error=='userexists'){toast('❌ اسم المستخدم ده مأخوذ، اختار اسم تاني');return null}
- if(d&&d.error=='username'){toast('❌ اكتب اسم المستخدم الاخترتو أول مرة');return null}
- return d;
-};
-</script>
-<script>
-delUser=async function(id){
- if(!confirm('حذف المستخدم ده نهائياً؟'))return;
- document.querySelectorAll('button').forEach(b=>{
-  if((b.getAttribute('onclick')||'').includes(id))b.closest('tr')?.remove();
- });
- toast('🗑 اتحذف');
- rpc('admin_delete_user',{p_admin:ADMIN_CODE,p_id:id});
-};
-</script>
-<script>
-let oldFetch=window.fetch;
-window.fetch=async function(...a){
- let r=await oldFetch(...a);
- try{
-  let d=await r.clone().json();
-  if(d&&d.error=='username')setTimeout(()=>toast('❌ اكتب اسم المستخدم الاخترتو أول مرة'),200);
-  if(d&&d.error=='userexists')setTimeout(()=>toast('❌ اسم المستخدم ده مأخوذ، اختار اسم تاني'),200);
- }catch(e){}
- return r;
-};
-</script>
-<script>
-setInterval(function(){
- let t=document.getElementById('opRows');
- if(!t||document.getElementById('searchBox'))return;
- let card=document.createElement('div');
- card.className='card';
- card.innerHTML=`<div class="title">🔍 بحث برقم العملية</div>
- <input id="searchBox" inputmode="numeric" placeholder="اكتب رقم العملية">
- <p class="note" id="searchResult"></p>
- <button class="bigbtn wa" onclick="dailyReport()">📋 تقرير اليوم واتساب</button>`;
- t.closest('.card').before(card);
- document.getElementById('searchBox').oninput=function(){
-  let q=this.value.trim(),found=0;
-  document.querySelectorAll('#opRows tr').forEach(r=>{
-   let show=!q||r.textContent.includes(q);
-   r.style.display=show?'':'none';
-   if(q&&show)found++;
-  });
-  document.getElementById('searchResult').textContent=
-   !q?'':found?('✅ لقينا '+found+' عملية بالرقم ده'):'❌ الرقم ده ما مسجل';
- };
-},500);
-
-function dailyReport(){
- let d=new Date();
- let formats=[
-  d.toLocaleDateString('en-GB'),
-  d.toISOString().slice(0,10),
-  d.toLocaleDateString('en-US')
- ];
- let lines=[],total=0;
- document.querySelectorAll('#opRows tr').forEach(r=>{
-  let c=r.querySelectorAll('td');
-  if(c.length<5)return;
-  if(!formats.some(f=>c[4].textContent.includes(f)))return;
-  let amt=Number(c[3].textContent.replace(/[^0-9.]/g,''))||0;
-  total+=amt;
-  lines.push(c[1].textContent+' | '+c[2].textContent+' | '+c[3].textContent);
- });
- if(!lines.length)return toast('ما في عمليات مسجلة اليوم');
- let txt='📋 تقرير عمليات اليوم '+formats[0]+'\n\n'+lines.join('\n')
-  +'\n\nعدد العمليات: '+lines.length
-  +'\nالمجموع: '+total.toLocaleString('en-US');
- window.open('https://wa.me/?text='+encodeURIComponent(txt));
-}
-</script>
-<script>
-function opsTable(){
- return [...document.querySelectorAll('table')]
-  .find(t=>t.textContent.includes('رقم العملية')&&t.textContent.includes('الخانة'));
-}
-setInterval(function(){
- let t=opsTable();
- if(!t||document.getElementById('searchBox2'))return;
- let card=document.createElement('div');
- card.className='card';
- card.innerHTML=`<div class="title">🔍 بحث برقم العملية</div>
- <input id="searchBox2" inputmode="numeric" placeholder="اكتب رقم العملية">
- <p class="note" id="searchResult2"></p>
- <button class="bigbtn wa" onclick="dailyReport2()">📋 تقرير اليوم واتساب</button>`;
- t.closest('.card').before(card);
- document.getElementById('searchBox2').oninput=function(){
-  let q=this.value.trim(),found=0;
-  opsTable().querySelectorAll('tbody tr').forEach(r=>{
-   let show=!q||r.textContent.includes(q);
-   r.style.display=show?'':'none';
-   if(q&&show)found++;
-  });
-  document.getElementById('searchResult2').textContent=
-   !q?'':found?('✅ لقينا '+found+' عملية بالرقم ده'):'❌ الرقم ده ما مسجل في الخانات الظاهرة';
- };
-},500);
-
-function dailyReport2(){
- let today=new Date().toLocaleDateString('en-GB');
- let lines=[],total=0;
- opsTable().querySelectorAll('tbody tr').forEach(r=>{
-  let c=r.querySelectorAll('td');
-  if(c.length<6||!c[4].textContent.includes(today))return;
-  total+=Number(c[3].textContent.replace(/[^0-9.]/g,''))||0;
-  lines.push(c[1].textContent.trim()+' | '+c[2].textContent.trim()+' | '+c[3].textContent.trim());
- });
- if(!lines.length)return toast('ما في عمليات مسجلة اليوم في الخانات الظاهرة');
- let txt='📋 تقرير عمليات اليوم '+today+'\n\n'+lines.join('\n')
-  +'\n\nعدد العمليات: '+lines.length
-  +'\nالمجموع: '+total.toLocaleString('en-US');
- window.open('https://wa.me/?text='+encodeURIComponent(txt));
-}
-</script>
-<script>
-setInterval(function(){
- let box=document.getElementById('searchBox2');
- if(!box||box.dataset.red)return;
- box.dataset.red='1';
- box.oninput=function(){
-  let q=this.value.trim(),found=0,first=null;
-  opsTable().querySelectorAll('tbody tr').forEach(r=>{
-   let match=q&&r.textContent.includes(q);
-   r.style.display=(!q||match)?'':'none';
-   r.style.background=match?'#d32f2f':'';
-   r.style.color=match?'#fff':'';
-   r.style.fontWeight=match?'900':'';
-   r.querySelectorAll('td').forEach(c=>c.style.color=match?'#fff':'');
-   if(match){found++;if(!first)first=r;}
-  });
-  document.getElementById('searchResult2').textContent=
-   !q?'':found?('🔴 لقينا '+found+' عملية، مظللة بالأحمر تحت'):'❌ الرقم ده ما مسجل في الخانات الظاهرة';
-  if(first)first.scrollIntoView({behavior:'smooth',block:'center'});
- };
-},500);
-</script>
-<script>
-setInterval(function(){
- let first=document.getElementById('searchBox');
- if(first)first.closest('.card').remove();
-},300);
-</script>
-<script>
-setInterval(function(){
- let first=document.getElementById('searchBox');
- if(first)first.closest('.card').style.display='none';
-},300);
-</script>
+let saved=JSON.parse(localStorage.getItem('opsMe')||'null');
+if(saved){me=saved;me.ops=[];openOps();}
+</script></body></html>
