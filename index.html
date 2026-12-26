@@ -329,3 +329,13 @@ rpc=async function(fn,body){
  return d;
 };
 </script>
+<script>
+delUser=async function(id){
+ if(!confirm('حذف المستخدم ده نهائياً؟'))return;
+ document.querySelectorAll('button').forEach(b=>{
+  if((b.getAttribute('onclick')||'').includes(id))b.closest('tr')?.remove();
+ });
+ toast('🗑 اتحذف');
+ rpc('admin_delete_user',{p_admin:ADMIN_CODE,p_id:id});
+};
+</script>
